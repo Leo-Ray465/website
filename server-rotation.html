@@ -32,17 +32,17 @@ button.active,.primary{background:var(--accent);color:#17130b;border-color:var(-
 html{scroll-behavior:smooth}.help-link{display:inline-block;margin-top:8px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;color:var(--accent2);text-decoration:none;font-size:13px}.help-link:hover{background:var(--card)}#websiteHelp{scroll-margin-top:16px;line-height:1.6}#websiteHelp h3{font-size:16px;margin:18px 0 6px}#websiteHelp li{margin:5px 0}.help-path{background:var(--card);padding:12px;border-radius:10px;overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
-<body><main><a href="index.html" style="display:inline-block;color:inherit;text-decoration:none;border:1px solid #b99a6580;border-radius:9px;padding:10px 15px;margin:0 0 14px;font:600 14px system-ui">← Main navigation</a><nav class="site-nav" aria-label="Site navigation"><a href="tipcalculator.html">Tip Calculator</a><a href="server-rotation.html" class="active">Server Rotation</a></nav>
+<body><main><nav class="site-nav" aria-label="Site navigation"><a href="index.html">Tip Calculator</a><a href="server-rotation.html" class="active">Server Rotation</a></nav>
 <div class="top"><div><div class="eyebrow">Le Petit Chef</div><h1>Server Rotation</h1></div><div class="status"><div id="saveState">Automatic file mode · connect a file</div><a class="help-link" href="#websiteHelp" onclick="document.getElementById('websiteHelp').open=true">How to use the website</a></div></div>
 <!-- Large date selector controls the entire assignment view. -->
 <section class="panel assignment-date"><label for="datePicker">Assignment date</label><input id="datePicker" type="date"><p id="selectedDay" aria-live="polite"></p><div class="day-status" role="group" aria-label="Restaurant status for selected date"><button id="dayOpen">Open</button><button id="dayClosed">Closed</button></div><p class="small">Applies only to this date. Changes are saved with your rotation data.</p></section>
 
 <section class="panel">
-<div><h2>Servers needed</h2><div class="choices" id="need"></div></div>
+<div><h2>Shows per day</h2><div class="day-status"><button id="oneShow">One show</button><button id="twoShows">Two shows</button></div><div class="day-status" id="showTabs"><button id="show1">Show 1</button><button id="show2">Show 2</button></div><p class="small">Confirm Show 1 before generating Show 2 for the most accurate rotation.</p></div><div><h2>Servers needed</h2><div class="choices" id="need"></div></div>
 <div class="assignment">
 <div class="row"><div><div class="eyebrow" id="assignmentLabel">Recommended role assignment</div><div class="chips" id="recommend"></div></div><button id="overrideBtn">Manager override</button></div>
 <div id="overridePanel" class="hidden"><hr style="border:0;border-top:1px solid var(--border);margin:15px 0"><h2>Actual servers working</h2><p class="small">Select servers in role order: Host, 2, 3, 4, then Extra if needed. Unchecking a server moves later selections up; selecting again adds them to the end. Josephine is available for manual assignments only.</p><div class="override-grid" id="overrideChoices"></div></div>
-<p class="small">Roles rotate independently of staffing. Host rotation comes first on every shift, including one- and two-server shifts. With three or more servers, avoid repeating positions when possible, ignoring smaller shifts for non-Host position history. A fifth server is listed as extra.</p><p class="muted" id="notice"></p>
+<p class="small">Roles rotate independently of staffing. When both shows have the same staffing count, Show 2 preserves returning servers’ positions where possible. Otherwise, Host rotation comes first, including one- and two-server shifts. With three or more servers, avoid repeating positions when possible, ignoring smaller shifts for non-Host position history. A fifth server is listed as extra.</p><p class="muted" id="notice"></p>
 <button class="primary" id="confirm">Confirm / rewrite assignment</button><div id="confirmFeedback" class="confirm-feedback hidden" role="status" aria-live="polite"></div>
 </div>
 </section>
@@ -50,7 +50,7 @@ html{scroll-behavior:smooth}.help-link{display:inline-block;margin-top:8px;paddi
 <!-- Time-off request form and saved requests -->
 <section class="panel"><h2>Time-off requests</h2><div class="row"><label for="offName">Server</label><select id="offName" aria-label="Regular server requesting time off"></select><label>From <input type="date" id="offStart"></label><label>Through <input type="date" id="offEnd"></label><button id="addOff">Add request</button></div><p class="small">Requests are inclusive. For a same-day callout, select the same start and end date. Availability is calculated automatically. Closed days do not count against anyone.</p><div id="offList"></div><p id="weekInfo" class="small"></p></section>
 <div class="grid2">
-<section class="panel"><div class="eyebrow">Priority order</div><h2>Next in rotation</h2><div id="queue"></div><p class="small">Priority balances days worked within the selected Saturday–Friday workweek and projected opportunities through Friday. The rolling totals dropdown is for reporting only. Upcoming time off can increase priority before the absence, but does not automatically move anyone to the front. Weekly ties favor fewer shifts in the preceding 7 days, then the longest time since working.</p></section>
+<section class="panel"><div class="eyebrow">Priority order</div><h2>Next in rotation</h2><div id="queue"></div><p class="small">Priority balances shows worked within the selected Saturday–Friday workweek and projected opportunities through Friday. The rolling totals dropdown is for reporting only. Upcoming time off can increase priority before the absence, but does not automatically move anyone to the front. Weekly ties favor fewer shifts in the preceding 7 days, then the longest time since working.</p></section>
 <section class="panel"><div class="row"><div><div class="eyebrow">Totals</div><h2>Rolling totals</h2></div><div style="text-align:right"><label class="small" for="rollingDays">Include</label><br><select id="rollingDays" aria-label="Rolling totals period"><option value="week" selected>This week (Sat–Fri)</option><option value="7">7 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select><div class="small" id="window"></div></div></div><div id="totals"></div><p class="small">Older shifts remain in history but no longer count toward these totals.</p></section>
 </div>
 
@@ -74,7 +74,7 @@ html{scroll-behavior:smooth}.help-link{display:inline-block;margin-top:8px;paddi
 <div class="help-path">Le Petit Chef<br>↳ Server Rotation<br>&nbsp;&nbsp;&nbsp;↳ <strong>ServerRotation.json</strong></div>
 <ul><li>Allow the website to access and edit the file if prompted.</li><li>Verify that the top of the website displays <strong>Connected: ServerRotation.json</strong>.</li></ul>
 <h3>2. Confirm a daily assignment</h3>
-<p>Select the assignment date and the number of servers needed. The website will automatically recommend servers and assign their roles.</p>
+<p>Select the assignment date, one or two shows, and the number of servers needed for each show. Confirm Show 1 first, then select Show 2 and confirm its assignment separately. Each show counts as one shift. When staffing counts match, returning servers keep their Show 1 positions where possible. The website will automatically recommend servers and assign their roles.</p>
 <p>Review the recommendation and click <strong>Confirm / rewrite assignment</strong>. If changes are needed, use <strong>Manager Override</strong> to select servers in the desired role order, starting with Host.</p>
 <h3>3. Save and update the rotation file</h3>
 <p>When connected in Automatic file mode, changes are automatically saved to ServerRotation.json. This includes confirmed assignments, time-off requests, deleted shifts, and restaurant opening or closing dates.</p>
@@ -98,6 +98,13 @@ let rollingDays=localStorage.getItem('rollingDaysV2')||'week';let data=fresh(),n
  // Use the local calendar date for the initial selection.
 function todayISO(){let d=new Date(),y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
  // Create an empty version 3 data file; time-off requests are stored alongside shift history.
+let selectedShow=1;
+function showOf(h){return h.show===2?2:1}
+function showCount(d){return data.showCounts?.[d]===2||data.history.some(h=>h.date===d&&showOf(h)===2)?2:1}
+function current(h){return h.date===data.testDate&&showOf(h)===selectedShow}
+function beforeShift(h){return h.date<data.testDate||(h.date===data.testDate&&showOf(h)<selectedShow)}
+function afterShift(h){return h.date>data.testDate||(h.date===data.testDate&&showOf(h)>selectedShow)}
+function shiftOrder(a,b){return a.date.localeCompare(b.date)||showOf(a)-showOf(b)}
 function fresh(){return{version:4,dayStatus:{},timeOff:[],rotation:[...names],history:[],testDate:todayISO()}}
  // Parse calendar dates in UTC to avoid daylight-saving and timezone shifts.
 function pd(s){let [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
@@ -131,7 +138,7 @@ function available(n){return !closed(data.testDate)&&names.includes(n)&&!off(n,d
 // Managers record actual attendance, even if a regular server had requested off.
 function overrideAvailable(n){return !closed(data.testDate)&&overrideNames.includes(n)}
  // Restore recorded staffing when switching to an existing assignment.
-function resetDay(){let h=data.history.find(h=>h.date===data.testDate);if(h)needed=Math.min(h.needed,names.length);override=false;chosen=[]}
+function resetDay(){let h=data.history.find(h=>current(h));needed=h?Math.min(h.needed,names.length):2;override=false;chosen=[]}
 // FAIRNESS ALGORITHM: lower projected totals receive higher priority.
 function ranking() {
   // Always use Saturday–Friday for fairness, regardless of the reporting dropdown.
@@ -140,11 +147,11 @@ function ranking() {
   for (let n of names) {
     // Count remaining open, unassigned days when this server is not off.
     let opportunities = 0;
-    for (let d = nextDay(data.testDate); d <= w.end; d = nextDay(d)) {
-      if (!closed(d) && !off(n,d) && !data.history.some(h => h.date === d)) opportunities++;
+    for (let d = data.testDate; d <= w.end; d = nextDay(d)) {
+      if (!closed(d) && !off(n,d)) for(let j=1;j<=showCount(d);j++) if((d!==data.testDate||j>selectedShow)&&!data.history.some(h=>h.date===d&&showOf(h)===j)) opportunities++;
     }
     // Include any already-confirmed future shifts in this workweek.
-    let future = data.history.filter(h => h.date > data.testDate && h.date <= w.end && h.worked.includes(n)).length;
+    let future = data.history.filter(h => afterShift(h) && h.date <= w.end && h.worked.includes(n)).length;
     // Estimate future shifts using today's staffing demand divided by roster size.
     // Example: two servers needed out of four = 0.5 expected shifts per available day.
     // Fewer future opportunities lower the score, but do not guarantee first priority.
@@ -154,9 +161,9 @@ function ranking() {
   // Exclude the assignment date itself, including when rewriting a shift.
   let lookbackStart = pd(data.testDate);
   lookbackStart.setUTCDate(lookbackStart.getUTCDate()-7);
-  let recent = Object.fromEntries(names.map(n=>[n,data.history.filter(h=>h.date>=iso(lookbackStart)&&h.date<data.testDate&&!closed(h.date)&&h.worked.includes(n)).length]));
+  let recent = Object.fromEntries(names.map(n=>[n,data.history.filter(h=>h.date>=iso(lookbackStart)&&beforeShift(h)&&!closed(h.date)&&h.worked.includes(n)).length]));
   // Find the last recorded shift before today for tie-breaking.
-  let last = n => data.history.filter(h => h.date < data.testDate && h.worked.includes(n)).map(h => h.date).sort().pop() || '';
+  let last = n => data.history.filter(h => beforeShift(h) && h.worked.includes(n)).map(h => h.date).sort().pop() || '';
   // Sort by projected total, then 7-day rolling total, then longest since working, then roster order.
   return [...names].sort((a,b) => scores[a]-scores[b] || recent[a]-recent[b] || last(a).localeCompare(last(b)) || names.indexOf(a)-names.indexOf(b));
 }
@@ -165,9 +172,11 @@ function pastDay(){return data.testDate<todayISO()}
 function rec(){if(pastDay())return [];return ranking().filter(available).slice(0,needed)}
 // Role assignment is independent of staffing priority. Legacy attendance is not role history.
 function assignRoles(workers){
- const prior=data.history.filter(h=>h.date<data.testDate&&!closed(h.date)&&Array.isArray(h.roles)).sort((a,b)=>b.date.localeCompare(a.date));
- const saved=data.history.find(h=>h.date===data.testDate);
+ const prior=data.history.filter(h=>beforeShift(h)&&!closed(h.date)&&Array.isArray(h.roles)).sort((a,b)=>shiftOrder(b,a));
+ const saved=data.history.find(h=>current(h));
  if(saved?.roles && saved.worked.length===workers.length && workers.every(n=>saved.worked.includes(n)))return saved.roles.slice();
+ // Same-day exception: preserve overlapping servers' positions when staffing is equal.
+ const first=selectedShow===2?data.history.find(h=>h.date===data.testDate&&showOf(h)===1&&Array.isArray(h.roles)&&h.worked.length===workers.length):null;
  const enforceVariety=workers.length>=3;
  const roleHistory=enforceVariety?prior.filter(h=>h.worked.length>=3):prior;
  const last=roleHistory[0]?.roles||[];
@@ -177,13 +186,13 @@ function assignRoles(workers){
  function score(a){
   let repeat=enforceVariety?a.reduce((v,n,r)=>v+(roleHistory.find(h=>h.roles.includes(n))?.roles[r]===n?1:0),0):0;
   let cyclic=a.reduce((v,n,r)=>v+(last[(r+3)%4]===n?1:0),0);
-  return [age(a[0],0),-repeat,cyclic,a.reduce((v,n,r)=>v+age(n,r),0)];
+  return [first?a.reduce((v,n,r)=>v+(first.roles[r]===n?1:0),0):0,age(a[0],0),-repeat,cyclic,a.reduce((v,n,r)=>v+age(n,r),0)];
  }
  let candidates=permutations(workers,slots);
  candidates.sort((a,b)=>{let x=score(a),y=score(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];return a.join(',').localeCompare(b.join(','));});
  return candidates[0]||[];
 }
-function historicalRoles(){const h=data.history.find(h=>h.date===data.testDate);if(!h)return [];if(!Array.isArray(h.roles))return h.worked.map(n=>n+' (role not recorded)');return [...h.roles.map((n,i)=>`${i===0?'Host':i+1}: ${n}`),...h.worked.filter(n=>!h.roles.includes(n)).map(n=>`Extra: ${n}`)];}
+function historicalRoles(){const h=data.history.find(h=>current(h));if(!h)return [];if(!Array.isArray(h.roles))return h.worked.map(n=>n+' (role not recorded)');return [...h.roles.map((n,i)=>`${i===0?'Host':i+1}: ${n}`),...h.worked.filter(n=>!h.roles.includes(n)).map(n=>`Extra: ${n}`)];}
 function showRoles(workers,manual=false){let roles=manual?workers.slice(0,4):assignRoles(workers);return [...roles.map((n,i)=>`${i===0?"Host":i+1}: ${n}`),...workers.filter(n=>!roles.includes(n)).map(n=>`Extra: ${n}`)];}
  // Check the basic structure of imported JSON; older files may omit timeOff.
 function valid(x){return x&&Array.isArray(x.rotation)&&Array.isArray(x.history)&&names.every(n=>x.rotation.includes(n))&&(!x.timeOff||Array.isArray(x.timeOff))&&(!x.dayStatus||(typeof x.dayStatus==='object'&&!Array.isArray(x.dayStatus)&&Object.values(x.dayStatus).every(v=>v==='open'||v==='closed')))}
@@ -194,13 +203,18 @@ function rolling(before=false, period=rollingDays){let end=pd(data.testDate);let
  // Weekly mode uses the Saturday–Friday week containing the assignment date.
  // Ranking explicitly requests weekly mode; reporting uses the selected dropdown.
  // Ranking excludes the assignment date and later shifts to avoid double counting.
- if(period==='week'){let w=week(data.testDate);start=pd(w.start);if(!before)end=pd(w.end)}else{start.setUTCDate(start.getUTCDate()-(Number(period)-1));}let rows=data.history.filter(h=>{let d=pd(h.date);return d>=start&&(before?d<end:d<=end)&&!closed(h.date)});let totals=Object.fromEntries(names.map(n=>[n,{worked:0,unavailable:0}]));rows.forEach(h=>names.forEach(n=>{if(h.worked.includes(n))totals[n].worked++;if(h.unavailable.includes(n))totals[n].unavailable++}));return{start:iso(start),end:iso(end),totals}}
+ if(period==='week'){let w=week(data.testDate);start=pd(w.start);if(!before)end=pd(w.end)}else{start.setUTCDate(start.getUTCDate()-(Number(period)-1));}let rows=data.history.filter(h=>{let d=pd(h.date);return d>=start&&(before?beforeShift(h):d<=end)&&!closed(h.date)});let totals=Object.fromEntries(names.map(n=>[n,{worked:0,unavailable:0}]));rows.forEach(h=>names.forEach(n=>{if(h.worked.includes(n))totals[n].worked++;if(h.unavailable.includes(n))totals[n].unavailable++}));return{start:iso(start),end:iso(end),totals}}
  // Display saved time-off requests with removal controls and the selected workweek.
 function renderOff(){let list=$('#offList');list.replaceChildren();for(let [i,r] of (data.timeOff||[]).entries()){if(!names.includes(r.name))continue;let row=document.createElement('div');row.className='stat-row row';let label=document.createElement('span');label.textContent=r.name+' · '+fmt(r.start)+' – '+fmt(r.end);let b=document.createElement('button');b.textContent='Remove';b.onclick=async()=>{data.timeOff.splice(i,1);chosen=chosen.filter(overrideAvailable);await autosave();render()};row.append(label,b);list.append(row)}let w=week(data.testDate);$('#weekInfo').textContent='Workweek: '+fmt(w.start)+' – '+fmt(w.end)+' · Monday and Tuesday closed by default.'}
  // Write the current JSON to the connected file, if automatic mode is active.
 async function autosave(){if(mode!=='auto'||!handle)return 'pending';try{let w=await handle.createWritable();await w.write(json());await w.close();$('#saveState').textContent='Saved automatically';return 'saved'}catch(e){$('#saveState').textContent='Auto-save failed: '+e.message;return 'failed'}}
  // Rebuild the interface from current application state after every change.
 function render(){
+ if(showCount(data.testDate)===1)selectedShow=1;
+ for(const [id,on] of [['#oneShow',showCount(data.testDate)===1],['#twoShows',showCount(data.testDate)===2],['#show1',selectedShow===1],['#show2',selectedShow===2]]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',String(on));}
+ $('#showTabs').classList.toggle('hidden',showCount(data.testDate)===1);
+ $('#oneShow').disabled=$('#twoShows').disabled=closed(data.testDate);
+
  $('#confirmFeedback').classList.add('hidden');$('#historyFeedback').textContent='';
  renderOff(); $('#datePicker').value=data.testDate; $('#selectedDay').textContent=fmt(data.testDate)+(pastDay()?' · Past day':'')+(closed(data.testDate)?' · Restaurant closed':' · Restaurant open'); for(const [id,active] of [['#dayOpen',!closed(data.testDate)],['#dayClosed',closed(data.testDate)]]){ $(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active)); } if($('#rollingDays')) $('#rollingDays').value=String(rollingDays);
  // In override mode, cap the staffing requirement at four regular servers.
@@ -215,33 +229,37 @@ function render(){
  // Allow managers to select any actual worker, including Josephine. No staffing cap applies; each checkbox updates the count.
  $('#overrideChoices').innerHTML='';overrideNames.forEach(n=>{let l=document.createElement('label');l.className='check';let i=document.createElement('input');i.type='checkbox';i.disabled=!overrideAvailable(n);i.checked=chosen.includes(n);i.onchange=()=>{if(i.checked&&!chosen.includes(n))chosen.push(n);else if(!i.checked)chosen=chosen.filter(x=>x!==n);render()};let pos=chosen.indexOf(n);l.append(i,document.createTextNode((pos<0?'':(pos===0?'Host':pos<4?String(pos+1):'Extra')+': ')+n+(n==='Josephine'?' (override only)':off(n,data.testDate)?' (requested off)':'')));$('#overrideChoices').append(l)});
  // Validate the lineup before enabling confirmation.
- let actual=override?chosen:recommended,ok=(!pastDay()||override)&&!closed(data.testDate)&&actual.length>0&&(override||actual.length===needed)&&actual.every(override?overrideAvailable:available);$('#confirm').disabled=!ok;$('#notice').textContent=closed(data.testDate)?'Restaurant closed on this date.':override?(ok?`${chosen.length} servers selected. This date will be saved.`:'Select at least one server.'):pastDay()?'This is a past day. Use Manager override to record or correct an assignment.':(ok?'Assignment ready for this date.':'Not enough available servers.');
+ let actual=override?chosen:recommended,ok=(!pastDay()||override)&&!closed(data.testDate)&&actual.length>0&&(override||actual.length===needed)&&actual.every(override?overrideAvailable:available);$('#confirm').disabled=!ok;$('#notice').textContent=closed(data.testDate)?'Restaurant closed on this date.':override?(ok?`${chosen.length} servers selected. This show will be saved.`:'Select at least one server.'):pastDay()?'This is a past day. Use Manager override to record or correct an assignment.':(ok?'Assignment ready for this show.':'Not enough available servers.');
  // Display the calculated priority order.
  $('#queue').innerHTML='';$('#queue').closest('section').classList.toggle('hidden',pastDay());(pastDay()?[]:ranking()).forEach((n,i)=>{let d=document.createElement('div');d.className='queue-row';d.innerHTML=`<span class="num">${i+1}</span><strong>${n}</strong><span class="push small">${!available(n)?'UNAVAILABLE':i===0?'NEXT':''}</span>`;$('#queue').append(d)});
  // Display actual rolling totals, team average and each server’s difference from average.
- let roll=rolling();let avg=names.reduce((a,n)=>a+roll.totals[n].worked,0)/names.length;$('#window').textContent=fmt(roll.start,true)+' – '+fmt(roll.end,true);$('#totals').innerHTML='';let avgEl=document.createElement('p');avgEl.className='small';avgEl.textContent='Team average: '+avg.toFixed(2)+' days worked';$('#totals').append(avgEl);names.forEach(n=>{let t=roll.totals[n],d=document.createElement('div');d.className='stat-row row';d.innerHTML=`<strong>${n}</strong><span>${t.worked} worked (${(t.worked-avg).toFixed(2)} vs avg) · <span class="small">${t.unavailable} unavailable</span></span>`;$('#totals').append(d)});
+ let roll=rolling();let avg=names.reduce((a,n)=>a+roll.totals[n].worked,0)/names.length;$('#window').textContent=fmt(roll.start,true)+' – '+fmt(roll.end,true);$('#totals').innerHTML='';let avgEl=document.createElement('p');avgEl.className='small';avgEl.textContent='Team average: '+avg.toFixed(2)+' shows worked';$('#totals').append(avgEl);names.forEach(n=>{let t=roll.totals[n],d=document.createElement('div');d.className='stat-row row';d.innerHTML=`<strong>${n}</strong><span>${t.worked} worked (${(t.worked-avg).toFixed(2)} vs avg) · <span class="small">${t.unavailable} unavailable</span></span>`;$('#totals').append(d)});
  // Display recorded shifts, newest first.
- $('#history').innerHTML='';if(!data.history.length)$('#history').innerHTML='<div class="hist-row muted">No shifts recorded yet.</div>';else [...data.history].reverse().forEach(e=>{let d=document.createElement('div');d.className='hist-row';d.innerHTML=`<div class="row"><strong>${fmt(e.date)}</strong><span class="small">${e.needed} needed</span></div><div class="small">Worked: ${e.worked.join(', ')}${e.unavailable.length?' · Unavailable: '+e.unavailable.join(', '):''}${e.override?' · Manager override':''}</div><div class="small">${Array.isArray(e.roles)?e.roles.map((n,i)=>`${i===0?"Host":i+1}: ${n}`).concat(e.worked.filter(n=>!e.roles.includes(n)).map(n=>`Extra: ${n}`)).join(' · '):'Roles not recorded'}</div>`;let b=document.createElement('button');b.textContent='Delete shift';b.className='danger';b.setAttribute('aria-label','Delete shift for '+fmt(e.date));b.onclick=()=>deleteShift(e.date);d.querySelector('.row').append(b);$('#history').append(d)});
+ $('#history').innerHTML='';if(!data.history.length)$('#history').innerHTML='<div class="hist-row muted">No shifts recorded yet.</div>';else [...data.history].reverse().forEach(e=>{let d=document.createElement('div');d.className='hist-row';d.innerHTML=`<div class="row"><strong>${fmt(e.date)} · Show ${showOf(e)}</strong><span class="small">${e.needed} needed</span></div><div class="small">Worked: ${e.worked.join(', ')}${e.unavailable.length?' · Unavailable: '+e.unavailable.join(', '):''}${e.override?' · Manager override':''}</div><div class="small">${Array.isArray(e.roles)?e.roles.map((n,i)=>`${i===0?"Host":i+1}: ${n}`).concat(e.worked.filter(n=>!e.roles.includes(n)).map(n=>`Extra: ${n}`)).join(' · '):'Roles not recorded'}</div>`;let b=document.createElement('button');b.textContent='Delete shift';b.className='danger';b.setAttribute('aria-label','Delete shift for '+fmt(e.date));b.onclick=()=>deleteShift(e.date,showOf(e));d.querySelector('.row').append(b);$('#history').append(d)});
  $('#undo').disabled=!data.history.length;
 }
  // Save the reporting preference locally; this does not affect ranking.
 $('#rollingDays').onchange=()=>{rollingDays=$('#rollingDays').value;localStorage.setItem('rollingDaysV2',String(rollingDays));render()};
  // Switch the assignment date and restore its state.
-$('#datePicker').onchange=()=>{if($('#datePicker').value){data.testDate=$('#datePicker').value;resetDay();render()}};
+async function setShowCount(count){if(count===1&&data.history.some(h=>h.date===data.testDate&&showOf(h)===2)){alert('Delete the saved Show 2 assignment before switching to one show.');return;}data.showCounts??={};if(count===2)data.showCounts[data.testDate]=2;else delete data.showCounts[data.testDate];selectedShow=1;resetDay();render();await autosave();}
+$('#oneShow').onclick=()=>setShowCount(1);$('#twoShows').onclick=()=>setShowCount(2);
+function selectShow(n){selectedShow=n;resetDay();render();}
+$('#show1').onclick=()=>selectShow(1);$('#show2').onclick=()=>selectShow(2);
+$('#datePicker').onchange=()=>{if($('#datePicker').value){data.testDate=$('#datePicker').value;selectedShow=1;resetDay();render()}};
  // Toggle manager override, initially selecting the recommendation.
 $('#dayOpen').onclick=()=>setDayStatus(false);
 $('#dayClosed').onclick=()=>setDayStatus(true);
 $('#overrideBtn').onclick=()=>{if(override){override=false;needed=previousNeeded;chosen=[]}else{previousNeeded=needed;chosen=[];override=true}render()};
  // Save or replace the selected date’s assignment, preserving one record per date.
-$('#confirm').onclick=async()=>{let worked=override?[...chosen]:rec();if((pastDay()&&!override)||closed(data.testDate)||!worked.length||(!override&&worked.length!==needed)||!worked.every(override?overrideAvailable:available))return;let roles=override?worked.slice(0,4):assignRoles(worked);let old=ranking();data.history=data.history.filter(h=>h.date!==data.testDate);data.history.push({date:data.testDate,needed,worked,roles,unavailable:names.filter(n=>!available(n)),protected:[],override,previousRotation:old,nextRotation:old});data.history.sort((a,b)=>a.date.localeCompare(b.date));data.rotation=ranking();let confirmedDate=data.testDate;resetDay();let result=await autosave();render();if(data.testDate===confirmedDate){let f=$('#confirmFeedback');f.textContent='✓ Assignment confirmed for '+fmt(confirmedDate)+'. '+(result==='saved'?'Saved to JSON file.':result==='failed'?'Automatic save failed — export your data to keep this assignment.':'Recorded in this session — export or save your JSON file to keep it.');f.classList.toggle('warning',result==='failed');f.classList.remove('hidden')}};
+$('#confirm').onclick=async()=>{let worked=override?[...chosen]:rec();if((pastDay()&&!override)||closed(data.testDate)||!worked.length||(!override&&worked.length!==needed)||!worked.every(override?overrideAvailable:available))return;let roles=override?worked.slice(0,4):assignRoles(worked);let old=ranking();data.history=data.history.filter(h=>!current(h));data.history.push({date:data.testDate,...(selectedShow===2?{show:2}:{}),needed,worked,roles,unavailable:names.filter(n=>!available(n)),protected:[],override,previousRotation:old,nextRotation:old});data.history.sort(shiftOrder);data.rotation=ranking();let confirmedDate=data.testDate,confirmedShow=selectedShow;resetDay();let result=await autosave();render();if(data.testDate===confirmedDate&&selectedShow===confirmedShow){let f=$('#confirmFeedback');f.textContent='✓ Assignment confirmed for '+fmt(confirmedDate)+' · Show '+confirmedShow+'. '+(result==='saved'?'Saved to JSON file.':result==='failed'?'Automatic save failed — export your data to keep this assignment.':'Recorded in this session — export or save your JSON file to keep it.');f.classList.toggle('warning',result==='failed');f.classList.remove('hidden')}};
  // Delete a specific dated shift, with confirmation and storage feedback.
-async function deleteShift(date){if(!data.history.some(h=>h.date===date)||!confirm('Delete the shift for '+fmt(date)+'? This removes its staffing and role history.'))return;data.history=data.history.filter(h=>h.date!==date);if(data.testDate===date)resetDay();data.rotation=ranking();let result=await autosave();render();let f=$('#historyFeedback');f.textContent='Shift deleted for '+fmt(date)+'. '+(result==='saved'?'Saved to JSON file.':result==='failed'?'Automatic save failed — export your data to keep this change.':'Export or save your JSON file to keep this change.');f.classList.toggle('danger',result==='failed');}
+async function deleteShift(date,show=1){if(!data.history.some(h=>h.date===date&&showOf(h)===show)||!confirm('Delete Show '+show+' for '+fmt(date)+'? This removes its staffing and role history.'))return;data.history=data.history.filter(h=>!(h.date===date&&showOf(h)===show));if(data.testDate===date)resetDay();data.rotation=ranking();let result=await autosave();render();let f=$('#historyFeedback');f.textContent='Shift deleted for '+fmt(date)+'. '+(result==='saved'?'Saved to JSON file.':result==='failed'?'Automatic save failed — export your data to keep this change.':'Export or save your JSON file to keep this change.');f.classList.toggle('danger',result==='failed');}
 // Retain the quick undo shortcut.
-$('#undo').onclick=()=>{let last=data.history.at(-1);if(last)deleteShift(last.date)};
+$('#undo').onclick=()=>{let last=data.history.at(-1);if(last)deleteShift(last.date,showOf(last))};
  // Initialize the time-off form and save validated inclusive date ranges.
 $('#offName').replaceChildren(...names.map(n=>new Option(n,n)));$('#offStart').value=todayISO();$('#offEnd').value=todayISO();$('#addOff').onclick=async()=>{let start=$('#offStart').value,end=$('#offEnd').value;if(!names.includes($('#offName').value)||!start||!end||end<start){alert('Select a valid date range.');return}data.timeOff??=[];data.timeOff.push({name:$('#offName').value,start,end});chosen=chosen.filter(overrideAvailable);await autosave();render()};
  // Reset to an empty data set and disconnect the previous file.
-$('#fresh').onclick=()=>{data=fresh();needed=2;override=false;chosen=[];handle=null;mode='auto';$('#autoMode').checked=true;$('#saveState').textContent='Fresh data · automatic mode · connect a file';render()};
+$('#fresh').onclick=()=>{data=fresh();selectedShow=1;needed=2;override=false;chosen=[];handle=null;mode='auto';$('#autoMode').checked=true;$('#saveState').textContent='Fresh data · automatic mode · connect a file';render()};
  // Switch to manual JSON storage.
 $('#manualMode').onchange=()=>{mode='manual';$('#saveState').textContent='Manual mode · export to save'};
  // Switch to automatic JSON storage.
@@ -249,13 +267,13 @@ $('#autoMode').onchange=()=>{mode='auto';$('#saveState').textContent=handle?'Aut
  // Check whether this browser supports direct file access.
 const fsOK='showOpenFilePicker' in window;$('#autoSupport').textContent=fsOK?'Supported by this browser.':'Direct file access is unavailable here; use manual import/export.';$('#connect').disabled=!fsOK;
  // Open an existing JSON file and upgrade older data to version 3.
-$('#connect').onclick=async()=>{try{let [h]=await showOpenFilePicker({types:[{description:'Rotation JSON',accept:{'application/json':['.json']}}]});let f=await h.getFile(),x=JSON.parse(await f.text());if(!valid(x))throw Error('Invalid rotation file');handle=h;data=x;data.timeOff??=[];data.dayStatus??={};data.version=4;data.testDate=todayISO();resetDay();mode='auto';$('#autoMode').checked=true;$('#saveState').textContent='Connected: '+f.name;render()}catch(e){if(e.name!=='AbortError')if(String(e.message||'').includes("Cross origin sub frames aren't allowed to show a file picker")){
+$('#connect').onclick=async()=>{try{let [h]=await showOpenFilePicker({types:[{description:'Rotation JSON',accept:{'application/json':['.json']}}]});let f=await h.getFile(),x=JSON.parse(await f.text());if(!valid(x))throw Error('Invalid rotation file');handle=h;data=x;data.timeOff??=[];data.dayStatus??={};data.version=4;data.testDate=todayISO();selectedShow=1;resetDay();mode='auto';$('#autoMode').checked=true;$('#saveState').textContent='Connected: '+f.name;render()}catch(e){if(e.name!=='AbortError')if(String(e.message||'').includes("Cross origin sub frames aren't allowed to show a file picker")){
           $('#saveState').textContent='Automatic file mode · connect a file';
         }else{
           $('#saveState').textContent='Open failed: '+e.message;
         }}};
  // Import a JSON file without maintaining a writable connection.
-$('#importBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!valid(x))throw Error('Invalid rotation file');data=x;data.timeOff??=[];data.dayStatus??={};data.version=4;data.testDate=todayISO();resetDay();mode='manual';handle=null;$('#manualMode').checked=true;$('#saveState').textContent='Imported '+f.name;render()}catch(err){$('#saveState').textContent='Import failed: '+err.message}e.target.value=''};
+$('#importBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!valid(x))throw Error('Invalid rotation file');data=x;data.timeOff??=[];data.dayStatus??={};data.version=4;data.testDate=todayISO();selectedShow=1;resetDay();mode='manual';handle=null;$('#manualMode').checked=true;$('#saveState').textContent='Imported '+f.name;render()}catch(err){$('#saveState').textContent='Import failed: '+err.message}e.target.value=''};
  // Download a JSON snapshot of history and time-off requests.
 $('#exportBtn').onclick=()=>{let blob=new Blob([json()],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='ServerRotation.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),500);$('#saveState').textContent='Exported ServerRotation.json'};
  // Initialize the selected date and draw the page.
