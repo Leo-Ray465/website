@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <title>Server Tip-Out Calculator</title>
+  <style>
+
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --good: #047857;
+      --good-soft: #ecfdf5;
+      --shadow: 0 8px 24px rgba(17,24,39,.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1020;
+        --card: #151b2e;
+        --text: #f8fafc;
+        --muted: #a5b4c7;
+        --line: #293147;
+        --accent: #60a5fa;
+        --good: #6ee7b7;
+        --good-soft: #064e3b;
+        --shadow: 0 8px 24px rgba(0,0,0,.25);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 14px max(30px, env(safe-area-inset-bottom));
+    }
+
+    h1 {
+      font-size: clamp(28px, 8vw, 40px);
+      line-height: 1;
+      margin: 6px 0 10px;
+      letter-spacing: -.04em;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .help {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    #servers.card { padding: 6px 14px; }
+
+    .server-row {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .server-row:last-child { border-bottom: 0; }
+
+    .server-row > input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    .server-name {
+      font-weight: 800;
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+      cursor: pointer;
+      min-height: 24px;
+    }
+
+    .shared-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    .shared-check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    .shared-fields {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .shared-fields.hidden { display: none; }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 5px 2px;
+    }
+
+    .money-wrap {
+      grid-column: 1 / -1;
+      position: relative;
+      margin-top: 6px;
+    }
+
+    .money-wrap span {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      font-size: 18px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 54px;
+      appearance: textfield;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 14px 14px 32px;
+      font-size: 20px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input[type="number"]:focus { border-color: var(--accent); }
+    .server-row.off { opacity: .5; }
+
+    button {
+      width: 100%;
+      min-height: 56px;
+      border: 0;
+      border-radius: 15px;
+      padding: 15px 18px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: white;
+      margin-top: 2px;
+    }
+
+    .secondary {
+      margin-top: 10px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .results { display: none; margin-top: 16px; }
+    .results.show { display: block; }
+
+    .summary {
+      background: var(--good-soft);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 8px;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    .result-person {
+      padding: 17px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result-person:last-child { border-bottom: 0; }
+
+    .result-person h3 {
+      margin: 0 0 10px;
+      font-size: 21px;
+    }
+
+    .result-line {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .result-line strong {
+      color: var(--text);
+      white-space: nowrap;
+      font-size: 16px;
+    }
+
+    .net {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      color: var(--good);
+      font-weight: 800;
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 14px;
+      line-height: 1.45;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    @media (min-width: 560px) {
+      .wrap { padding-left: 20px; padding-right: 20px; }
+
+      .server-row {
+        grid-template-columns: 30px 1fr 170px;
+        gap: 12px;
+      }
+
+      .money-wrap {
+        grid-column: auto;
+        margin-top: 0;
+      }
+
+      .shared-fields {
+        grid-template-columns: 1fr 1fr;
+        margin-left: 42px;
+      }
+    }
+
+
+    .venue-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--line);
+      border-radius: 15px;
+      margin: 0 0 16px;
+    }
+
+    .venue-toggle button {
+      min-height: 46px;
+      margin: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 10px 12px;
+    }
+
+    .venue-toggle button.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(17,24,39,.10);
+    }
+
+
+    .site-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--line);
+      border-radius: 15px;
+      margin: 0 0 14px;
+    }
+
+    .site-nav a {
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .site-nav a.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(17,24,39,.10);
+    }
+
+  </style>
+</head>
+<body>
+  <main class="wrap"><a href="index.html" style="display:inline-block;color:inherit;text-decoration:none;border:1px solid #b99a6580;border-radius:9px;padding:10px 15px;margin:0 0 14px;font:600 14px system-ui">← Main navigation</a>
+
+    <nav class="site-nav" aria-label="Site navigation">
+      <a href="tipcalculator.html" class="active">Tip Calculator</a>
+      <a href="server-rotation.html">Server Rotation</a>
+    </nav>
+
+    <h1>Tip-Out Calculator</h1>
+
+    <div class="venue-toggle" role="group" aria-label="Select outlet">
+      <button type="button" id="lpcBtn" class="active">LPC</button>
+      <button type="button" id="tailoredBtn">Tailored Bar</button>
+    </div>
+
+    <p class="subtitle">
+      Check who worked today, enter what each person made, and the calculator will show exactly who pays whom.
+    </p>
+
+    <section class="card">
+      <strong>How it works</strong>
+      <div class="help" style="margin-top:6px;">
+        The total made by everyone who worked is divided evenly. The calculator shows the transfers needed so every working server finishes with exactly the same amount.
+      </div>
+    </section>
+
+    <section class="card" id="servers"></section>
+
+    <button class="primary" id="calculateBtn">Calculate Tip-Outs</button>
+    <button class="secondary" id="resetBtn">Reset</button>
+
+    <section class="card results" id="results">
+      <div id="resultContent"></div>
+    </section>
+  </main>
+
+  <script>
+    const venueNames = {
+      lpc: ["Cory", "Kimmy", "Levi", "Nate"],
+      tailored: ["Cynthia", "James", "Brittany", "Josephine", "Ciara", "Jennifer"]
+    };
+
+    let currentVenue = "lpc";
+    let names = venueNames[currentVenue];
+    const serversEl = document.getElementById("servers");
+    const resultsEl = document.getElementById("results");
+    const resultContent = document.getElementById("resultContent");
+
+    function money(n) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+      }).format(Math.round((n + Number.EPSILON) * 100) / 100);
+    }
+
+    function makeServerRows() {
+      serversEl.innerHTML = names.map((name, i) => {
+        if (currentVenue === "tailored") {
+          return `
+            <div class="server-row" id="row-${i}">
+              <input
+                id="worked-${i}"
+                type="checkbox"
+                aria-label="${name} worked today"
+              />
+
+              <div class="server-meta">
+                <div class="server-name">${name}</div>
+
+                <label class="check" for="worked-${i}">
+                  Worked today
+                </label>
+
+                <label class="shared-check" for="shared-${i}">
+                  <input id="shared-${i}" type="checkbox" />
+                  Shared shift adjustment
+                </label>
+              </div>
+
+              <div class="money-wrap" id="normal-wrap-${i}">
+                <span>$</span>
+                <input
+                  id="earned-${i}"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value=""
+                  placeholder="0.00"
+                  inputmode="decimal"
+                  aria-label="${name} amount made"
+                />
+              </div>
+
+              <div class="shared-fields hidden" id="shared-fields-${i}">
+                <div>
+                  <label class="field-label" for="shared-start-${i}">
+                    Tips when overlap started
+                  </label>
+                  <div class="money-wrap">
+                    <span>$</span>
+                    <input
+                      id="shared-start-${i}"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value=""
+                      placeholder="0.00"
+                      inputmode="decimal"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="field-label" for="shared-end-${i}">
+                    Final tip total
+                  </label>
+                  <div class="money-wrap">
+                    <span>$</span>
+                    <input
+                      id="shared-end-${i}"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value=""
+                      placeholder="0.00"
+                      inputmode="decimal"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="server-row" id="row-${i}">
+            <input
+              id="worked-${i}"
+              type="checkbox"
+              checked
+              aria-label="${name} worked today"
+            />
+            <div class="server-meta">
+              <div class="server-name">${name}</div>
+              <label class="check" for="worked-${i}">
+                Worked today
+              </label>
+            </div>
+            <div class="money-wrap">
+              <span>$</span>
+              <input
+                id="earned-${i}"
+                type="number"
+                min="0"
+                step="0.01"
+                value=""
+                placeholder="0.00"
+                inputmode="decimal"
+                aria-label="${name} amount made"
+              />
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      names.forEach((_, i) => {
+        const worked = document.getElementById(`worked-${i}`);
+        const earned = document.getElementById(`earned-${i}`);
+        const row = document.getElementById(`row-${i}`);
+
+        const shared = document.getElementById(`shared-${i}`);
+        const normalWrap = document.getElementById(`normal-wrap-${i}`);
+        const sharedFields = document.getElementById(`shared-fields-${i}`);
+        const sharedStart = document.getElementById(`shared-start-${i}`);
+        const sharedEnd = document.getElementById(`shared-end-${i}`);
+
+        const syncWorked = () => {
+          const on = worked.checked;
+          row.classList.toggle("off", !on);
+          earned.disabled = !on;
+
+          if (sharedStart) sharedStart.disabled = !on;
+          if (sharedEnd) sharedEnd.disabled = !on;
+
+          // Shared shift adjustment remains selectable even before "Worked today".
+          // If the person is manually unselected, also clear their shared adjustment.
+          if (!on) {
+            earned.value = "";
+
+            if (shared && shared.checked) {
+              shared.checked = false;
+            }
+
+            if (sharedStart) sharedStart.value = "";
+            if (sharedEnd) sharedEnd.value = "";
+            if (normalWrap) normalWrap.style.display = "";
+            if (sharedFields) sharedFields.classList.add("hidden");
+          }
+        };
+
+        worked.addEventListener("change", syncWorked);
+
+        if (shared) {
+          const syncShared = () => {
+            const useShared = shared.checked;
+
+            // Selecting shared adjustment automatically marks this person as working.
+            if (useShared && !worked.checked) {
+              worked.checked = true;
+            }
+
+            row.classList.toggle("off", !worked.checked);
+            earned.disabled = !worked.checked;
+            normalWrap.style.display = useShared ? "none" : "";
+            sharedFields.classList.toggle("hidden", !useShared);
+
+            if (sharedStart) sharedStart.disabled = !worked.checked;
+            if (sharedEnd) sharedEnd.disabled = !worked.checked;
+
+            if (useShared) {
+              earned.value = "";
+            } else {
+              if (sharedStart) sharedStart.value = "";
+              if (sharedEnd) sharedEnd.value = "";
+            }
+          };
+
+          shared.addEventListener("change", syncShared);
+          syncShared();
+        }
+
+        syncWorked();
+      });
+    }
+
+    function calculate() {
+      const people = names.map((name, i) => {
+        const worked = document.getElementById(`worked-${i}`).checked;
+
+        if (currentVenue === "tailored") {
+          const shared = document.getElementById(`shared-${i}`).checked;
+
+          if (shared) {
+            const start = Math.max(0, Number(document.getElementById(`shared-start-${i}`).value) || 0);
+            const end = Math.max(0, Number(document.getElementById(`shared-end-${i}`).value) || 0);
+
+            return {
+              name,
+              worked,
+              shared: true,
+              start,
+              end,
+              earned: Math.max(0, end - start)
+            };
+          }
+        }
+
+        return {
+          name,
+          worked,
+          shared: false,
+          earned: Math.max(0, Number(document.getElementById(`earned-${i}`).value) || 0)
+        };
+      });
+
+      const working = people.filter(p => p.worked);
+
+      if (working.length === 0) {
+        resultContent.innerHTML = `<div class="empty">Select at least one person who worked today.</div>`;
+        resultsEl.classList.add("show");
+        return;
+      }
+
+      if (currentVenue === "tailored") {
+        const invalid = working.find(p => p.shared && p.end < p.start);
+        if (invalid) {
+          resultContent.innerHTML = `
+            <div class="empty">
+              ${invalid.name}'s final tip total cannot be less than the amount entered when the overlap started.
+            </div>
+          `;
+          resultsEl.classList.add("show");
+          return;
+        }
+      }
+
+      const total = working.reduce((sum, p) => sum + p.earned, 0);
+      const target = total / working.length;
+
+      if (working.length === 1) {
+        resultContent.innerHTML = `
+          <div class="summary">
+            Only <strong>${working[0].name}</strong> worked today, so there are no transfers to make.
+          </div>
+          <div class="result-person">
+            <h3>${working[0].name}</h3>
+            <div class="result-line net">
+              <span>Amount used for calculation</span>
+              <strong>${money(working[0].earned)}</strong>
+            </div>
+          </div>
+        `;
+        resultsEl.classList.add("show");
+        return;
+      }
+
+      const balances = working.map(p => ({
+        name: p.name,
+        earned: p.earned,
+        shared: p.shared,
+        start: p.start,
+        end: p.end,
+        balance: target - p.earned
+      }));
+
+      const receivers = balances
+        .filter(p => p.balance > 0.005)
+        .map(p => ({ ...p, remaining: p.balance }));
+
+      const payers = balances
+        .filter(p => p.balance < -0.005)
+        .map(p => ({ ...p, remaining: -p.balance }));
+
+      const transfers = [];
+
+      let i = 0;
+      let j = 0;
+
+      while (i < payers.length && j < receivers.length) {
+        const payer = payers[i];
+        const receiver = receivers[j];
+        const amount = Math.min(payer.remaining, receiver.remaining);
+
+        if (amount > 0.005) {
+          transfers.push({
+            from: payer.name,
+            to: receiver.name,
+            amount
+          });
+        }
+
+        payer.remaining -= amount;
+        receiver.remaining -= amount;
+
+        if (payer.remaining <= 0.005) i++;
+        if (receiver.remaining <= 0.005) j++;
+      }
+
+      let html = `
+        <div class="summary">
+          <strong>${working.length} servers worked.</strong><br>
+          Total included in split: <strong>${money(total)}</strong><br>
+          Equal share: <strong>${money(target)} each</strong>
+        </div>
+      `;
+
+      working.forEach(person => {
+        const outgoing = transfers.filter(t => t.from === person.name);
+        const incoming = transfers.filter(t => t.to === person.name);
+
+        let lines = "";
+
+        outgoing.forEach(t => {
+          lines += `
+            <div class="result-line">
+              <span>Pay ${t.to}</span>
+              <strong>${money(t.amount)}</strong>
+            </div>
+          `;
+        });
+
+        incoming.forEach(t => {
+          lines += `
+            <div class="result-line">
+              <span>Receive from ${t.from}</span>
+              <strong>${money(t.amount)}</strong>
+            </div>
+          `;
+        });
+
+        if (!outgoing.length && !incoming.length) {
+          lines = `<div class="result-line"><span>No transfer needed</span><strong>$0.00</strong></div>`;
+        }
+
+        const detail = person.shared
+          ? `
+            <div class="result-line">
+              <span>At overlap start</span>
+              <strong>${money(person.start)}</strong>
+            </div>
+            <div class="result-line">
+              <span>Final total</span>
+              <strong>${money(person.end)}</strong>
+            </div>
+            <div class="result-line">
+              <span>Included in split</span>
+              <strong>${money(person.earned)}</strong>
+            </div>
+          `
+          : `
+            <div class="result-line">
+              <span>Started with</span>
+              <strong>${money(person.earned)}</strong>
+            </div>
+          `;
+
+        html += `
+          <div class="result-person">
+            <h3>${person.name}</h3>
+            ${detail}
+            ${lines}
+            <div class="result-line net">
+              <span>Split target</span>
+              <strong>${money(target)}</strong>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `
+        <div class="note">
+          For Tailored, checking "Shared shift adjustment" makes the calculator use only the difference between the overlap-start amount and the final total for that person.
+        </div>
+      `;
+
+      resultContent.innerHTML = html;
+      resultsEl.classList.add("show");
+      resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+
+    function switchVenue(venue) {
+      currentVenue = venue;
+      names = venueNames[currentVenue];
+
+      document.getElementById("lpcBtn").classList.toggle("active", venue === "lpc");
+      document.getElementById("tailoredBtn").classList.toggle("active", venue === "tailored");
+
+      makeServerRows();
+      resultsEl.classList.remove("show");
+      resultContent.innerHTML = "";
+    }
+
+    document.getElementById("lpcBtn").addEventListener("click", () => switchVenue("lpc"));
+    document.getElementById("tailoredBtn").addEventListener("click", () => switchVenue("tailored"));
+
+    document.getElementById("calculateBtn").addEventListener("click", calculate);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      makeServerRows();
+      resultsEl.classList.remove("show");
+      resultContent.innerHTML = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    makeServerRows();
+  </script>
+</body>
+</html>
